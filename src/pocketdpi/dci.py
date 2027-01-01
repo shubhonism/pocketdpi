@@ -7,7 +7,6 @@ the result later to the caller's sender_uri.
 
 from __future__ import annotations
 
-import json
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -16,7 +15,7 @@ from typing import Any
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from .state import State, iso, parse_time
+from .state import State, iso, parse_time, read_strict_json
 
 Handler = Callable[[dict[str, Any]], dict[str, Any]]
 
@@ -36,7 +35,7 @@ def http_error(error: BadRequest) -> JSONResponse:
 
 async def read_json(request: Request) -> dict[str, Any]:
     try:
-        body = json.loads(await request.body())
+        body = read_strict_json(await request.body())
     except ValueError:
         raise BadRequest("The body is not valid JSON") from None
     if not isinstance(body, dict):
@@ -87,6 +86,8 @@ def _unpack(body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     missing = [name for name in ("message_id", "sender_id") if not header.get(name)]
     if missing:
         raise BadRequest(f"The header is missing {', '.join(missing)}")
+    if not all(isinstance(header.get(name, ""), str) for name in ("sender_id", "receiver_id")):
+        raise BadRequest("sender_id and receiver_id must be text")
     if "ciphertext" in message:
         raise BadRequest("Encrypted messages are not supported", "err.encryption.invalid")
     transaction_id = message.get("transaction_id")

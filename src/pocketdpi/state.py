@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 import json
+import math
 import re
 from collections import deque
 from collections.abc import Callable
@@ -34,6 +35,25 @@ def iso(moment: datetime | None = None) -> str:
     """ISO 8601 with milliseconds and Z, the form all four specifications accept."""
     text = (moment or now()).astimezone(timezone.utc).isoformat(timespec="milliseconds")
     return text.replace("+00:00", "Z")
+
+
+def _refuse_constant(name: str) -> None:
+    raise ValueError(f"{name} is not JSON")
+
+
+def _finite(text: str) -> float:
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError(f"{text} is too large")
+    return number
+
+
+def read_strict_json(text: str | bytes) -> Any:
+    """Like json.loads, without its extras: NaN, Infinity and 1e999 are refused.
+
+    Python accepts them, but can't send them on as valid JSON later.
+    """
+    return json.loads(text, parse_constant=_refuse_constant, parse_float=_finite)
 
 
 def parse_time(text: Any) -> datetime | None:

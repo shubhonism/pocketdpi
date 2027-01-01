@@ -8,7 +8,6 @@ relying party, and userinfo comes back as a signed JWT.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import secrets
 import time
@@ -22,7 +21,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Route
 
 from .jose import JoseError, SigningKey, b64u, check_public_jwk, decode_unverified, verify
-from .state import State, iso
+from .state import State, iso, read_strict_json
 from .world import DISTRICTS, Person
 
 BASE = "/v1/esignet"
@@ -179,7 +178,7 @@ class Identity:
             return JSONResponse({"responseTime": iso(), "response": response, "errors": listed})
 
         try:
-            body = json.loads(await request.body())
+            body = read_strict_json(await request.body())
             spec = body["request"]
             client_id, name, party = spec["clientId"], spec["clientName"], spec["relyingPartyId"]
             redirect_uris, claims = spec.get("redirectUris") or [], spec["userClaims"]
@@ -276,7 +275,7 @@ class Identity:
         wanted = [claim for scope in scopes for claim in SCOPE_CLAIMS.get(scope, ())]
         if params.get("claims"):
             try:
-                detail = json.loads(params["claims"]).get("userinfo") or {}
+                detail = read_strict_json(params["claims"]).get("userinfo") or {}
                 wanted += list(detail)
                 essential = [
                     k for k, v in detail.items() if isinstance(v, dict) and v.get("essential")

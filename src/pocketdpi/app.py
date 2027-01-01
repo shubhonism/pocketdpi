@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
 import secrets
 import time
 from collections.abc import AsyncIterator
@@ -23,7 +22,7 @@ from . import __version__
 from .g2p import Disbursements, Mapper
 from .identity import DEMO_CLIENT, Identity
 from .registry import Registry
-from .state import MAX_LOGGED_BODY, Fault, Settings, State
+from .state import MAX_LOGGED_BODY, Fault, Settings, State, read_strict_json
 from .switch import Switch, SwitchError
 from .world import DISTRICTS, Person
 
@@ -37,7 +36,7 @@ def _readable(body: bytes) -> Any:
         return None
     text = body[:MAX_LOGGED_BODY].decode(errors="replace")
     try:
-        return json.loads(text)
+        return read_strict_json(text)
     except ValueError:
         return text
 
@@ -157,7 +156,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
         if person is None:
             return JSONResponse({"error": "No such person"}, 404)
         try:
-            body = json.loads(await request.body())
+            body = read_strict_json(await request.body())
             if "note" in body:
                 person.note = str(body["note"])
             if "death_date" in body:
@@ -194,7 +193,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
             return Response(status_code=204)
         if request.method == "POST":
             try:
-                body = json.loads(await request.body())
+                body = read_strict_json(await request.body())
                 status = body.get("status")
                 fault = Fault(
                     path=str(body["path"]),
@@ -214,7 +213,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
     async def participants(request: Request) -> Response:
         if request.method == "POST":
             try:
-                body = json.loads(await request.body())
+                body = read_strict_json(await request.body())
                 return JSONResponse(switch.register(body), 201)
             except SwitchError as error:
                 return JSONResponse(error.body(), error.status)
@@ -224,7 +223,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
 
     async def reset(request: Request) -> Response:
         try:
-            body = json.loads(await request.body() or b"{}")
+            body = read_strict_json(await request.body() or b"{}")
             numbers = {key: int(body[key]) for key in ("seed", "people") if key in body}
             if not 11 <= numbers.get("people", 11) <= MAX_PEOPLE:
                 raise ValueError

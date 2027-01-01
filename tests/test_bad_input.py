@@ -14,7 +14,7 @@ JUNK = st.one_of(
     st.none(),
     st.booleans(),
     st.integers(-5, 10**30),
-    st.floats(allow_nan=False),
+    st.floats(),
     st.text(max_size=12),
     st.just([]),
     st.just({}),
@@ -90,6 +90,29 @@ def requests(pocket):
     yield "/_pocket/reset", {"seed": 1, "people": 20}
 
 
+def post(pocket, path, text):
+    """Send a body exactly as it is, even if it isn't valid JSON."""
+    headers = {}
+    if path.startswith(("/quotes", "/transfers", "/participants")):
+        media = f"application/vnd.interoperability.{path.split('/')[1]}+json;version=1.1"
+        headers = {"accept": media, "content-type": media, "date": "now",
+                   "fspiop-source": "testbank", "fspiop-destination": "bluebank"}  # fmt: skip
+        path = f"/switch{path}"
+    return pocket.http.post(path, content=text, headers=headers)
+
+
+@pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_numbers_that_are_not_json(pocketdpi, number):
+    for path, body in requests(pocketdpi):
+        spoiled = json.dumps({**body, "extra": "here"}).replace('"here"', number)
+        assert post(pocketdpi, path, spoiled).status_code in (200, 400), path
+    # Most answer 400. Client registration reports errors with 200, as eSignet does.
+    search = json.dumps(dict(requests(pocketdpi))["/social/registry/sync/search"])
+    assert post(pocketdpi, "/social/registry/sync/search",
+                search.replace('"total_count": 1', f'"total_count": {number}')
+                ).status_code == 400  # fmt: skip
+
+
 @settings(
     max_examples=400, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
 )
@@ -98,10 +121,7 @@ def test_no_request_breaks_the_server(pocketdpi, data):
     pocketdpi.reset(people=20)
     path, body = data.draw(st.sampled_from(list(requests(pocketdpi))))
     spoiled = replace(body, data.draw(st.sampled_from(list(paths(body)))), data.draw(JUNK))
-    if path.startswith(("/quotes", "/transfers", "/participants")):
-        reply = pocketdpi.switch("POST", path, spoiled, to="bluebank")
-    else:
-        reply = pocketdpi.http.post(path, content=json.dumps(spoiled))
+    reply = post(pocketdpi, path, json.dumps(spoiled))  # may hold NaN or Infinity, on purpose
     assert reply.status_code < 500, (path, spoiled, reply.text)
     # Whatever was asked, money and people stay consistent.
     for payment in pocketdpi.payments():

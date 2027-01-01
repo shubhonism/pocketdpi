@@ -22,7 +22,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from .jose import JoseError, b64u, b64u_decode
-from .state import State, check_payee, iso, now, parse_time
+from .state import State, check_payee, iso, now, parse_time, read_strict_json
 from .world import Person
 
 _MEDIA = re.compile(r"^application/vnd\.interoperability\.([a-zA-Z]+)\+json(?:;version=([\d.]+))?$")
@@ -200,7 +200,7 @@ class Switch:
 
     async def _body(self, request: Request, required: tuple[str, ...]) -> dict[str, Any]:
         try:
-            body = json.loads(await request.body())
+            body = read_strict_json(await request.body())
         except ValueError:
             raise SwitchError("3101", "The body is not valid JSON") from None
         if not isinstance(body, dict):
