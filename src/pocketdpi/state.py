@@ -93,6 +93,7 @@ class Fault:
 class State:
     def __init__(self, settings: Settings):
         self.settings = settings
+        self._first = (settings.seed, settings.people)
         self._event_ids = itertools.count(1)
         self._tasks: set[asyncio.Task] = set()
         self._resets: list[Callable[[], None]] = []
@@ -100,10 +101,9 @@ class State:
         self.reset()
 
     def reset(self, seed: int | None = None, people: int | None = None) -> None:
-        if seed is not None:
-            self.settings.seed = seed
-        if people is not None:
-            self.settings.people = people
+        """Start over, with the country the server was started with unless told otherwise."""
+        self.settings.seed = self._first[0] if seed is None else seed
+        self.settings.people = self._first[1] if people is None else people
         for task in self._tasks:
             task.cancel()
         self.world: World = build_world(self.settings.seed, self.settings.people)

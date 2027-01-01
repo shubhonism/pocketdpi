@@ -219,4 +219,7 @@ def items(message: dict[str, Any], key: str, required: tuple[str, ...]) -> list[
         missing = [name for name in required if entry.get(name) in (None, "")]
         if missing:
             raise BadRequest(f"message.{key}[{position}] is missing {', '.join(missing)}")
+        for name in ("reference_id", "id", "fa", "payer_fa", "payee_fa"):
+            if not isinstance(entry.get(name, ""), str):
+                raise BadRequest(f"message.{key}[{position}].{name} must be text")
     return entries

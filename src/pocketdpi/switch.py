@@ -149,8 +149,9 @@ class Switch:
         self.books.participants[fsp_id] = participant
         return participant.public()
 
-    def _participant(self, fsp_id: str | None, code: str) -> Participant:
-        participant = self.books.participants.get(fsp_id or "")
+    def _participant(self, fsp_id: Any, code: str) -> Participant:
+        known = isinstance(fsp_id, str)
+        participant = self.books.participants.get(fsp_id) if known else None
         if participant is None:
             raise SwitchError(code, f"FSP {fsp_id!r} is not registered")
         return participant
@@ -392,6 +393,9 @@ class Switch:
                   "expiration")  # fmt: skip
         body = await self._body(request, needed)
         transfer_id = body["transferId"]
+        for name in ("ilpPacket", "condition"):
+            if not isinstance(body[name], str):
+                raise SwitchError("3100", f"{name} must be text")
         if not _UUID.match(str(transfer_id)):
             raise SwitchError("3100", "transferId must be a lower-case UUID")
         amount = self._money(body["amount"])

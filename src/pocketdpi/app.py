@@ -28,6 +28,7 @@ from .switch import Switch, SwitchError
 from .world import DISTRICTS, Person
 
 _PROTECTED = ("/social/", "/civil/", "/mapper/", "/disburse")
+MAX_PEOPLE = 100_000
 MACHINE_CLIENT = ("demo-system", "demo-secret")
 
 
@@ -170,7 +171,10 @@ def create_app(settings: Settings | None = None) -> Starlette:
         return JSONResponse([payment.public() for payment in state.payments])
 
     async def events(request: Request) -> Response:
-        after = int(request.query_params.get("after") or 0)
+        try:
+            after = int(request.query_params.get("after") or 0)
+        except ValueError:
+            return JSONResponse({"error": "after must be a whole number"}, 400)
         return JSONResponse([event for event in state.events if event["id"] > after])
 
     async def inbox(request: Request) -> Response:
@@ -200,7 +204,9 @@ def create_app(settings: Settings | None = None) -> Starlette:
                 )
                 if fault.status is not None and not 400 <= fault.status <= 599:
                     raise ValueError("status must be 400 to 599")
-            except (ValueError, KeyError, TypeError, AttributeError) as error:
+                if not 0 <= fault.delay_ms <= 60_000:
+                    raise ValueError("delay_ms must be 0 to 60000")
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError) as error:
                 return JSONResponse({"error": f"{type(error).__name__}: {error}"}, 400)
             state.faults.append(fault)
         return JSONResponse([fault.__dict__ for fault in state.faults])
@@ -220,8 +226,11 @@ def create_app(settings: Settings | None = None) -> Starlette:
         try:
             body = json.loads(await request.body() or b"{}")
             numbers = {key: int(body[key]) for key in ("seed", "people") if key in body}
-        except (ValueError, TypeError):
-            return JSONResponse({"error": "seed and people must be whole numbers"}, 400)
+            if not 11 <= numbers.get("people", 11) <= MAX_PEOPLE:
+                raise ValueError
+        except (ValueError, TypeError, OverflowError):
+            text = f"seed must be a whole number, and people one from 11 to {MAX_PEOPLE}"
+            return JSONResponse({"error": text}, 400)
         state.reset(**numbers)
         return await info(request)
 

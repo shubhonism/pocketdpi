@@ -1,0 +1,14 @@
+name: Different from the real system
+description: pocketdpi answers in another way than the system it stands in for
+body:
+  - type: input
+    attributes: { label: Which system and version }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: The request, render: shell }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What the real system answers, description: "Please remove any real person's details" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What pocketdpi answers }

@@ -1,0 +1,18 @@
+name: Exam result
+description: Share how an open model did
+title: "Exam result: "
+body:
+  - type: input
+    attributes: { label: Model, description: "Exact name, size and quantization, with a link" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Licence, description: "As the model's own page names it" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Server, description: "For example Ollama 0.12, llama.cpp b6000 or vLLM 0.10" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Command and output, render: shell }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Report, description: "Attach the file from --output" }

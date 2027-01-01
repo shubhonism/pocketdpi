@@ -64,6 +64,6 @@ check_untyped_defs = true
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "examples"]
 addopts = "-q"
 markers = ["specs: checks replies against the published API files (needs a checkout of them)"]

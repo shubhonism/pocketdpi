@@ -1,1 +1,236 @@
-<!doctype html><title>x</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pocketdpi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230b6b57' d='M2 2h12v7a6 6 0 0 1-12 0z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --ground: #f6f8f7; --panel: #ffffff; --ink: #14211d; --soft: #55655f; --line: #d9e1de;
+    --accent: #0b6b57; --on-accent: #ffffff; --bad: #b3261e; --wait: #8a5a00; --code: #eef2f0;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101614; --panel: #18211e; --ink: #e5edea; --soft: #9db0a9; --line: #2b3834;
+      --accent: #5cc9ae; --on-accent: #0c1a16; --bad: #ff8a80; --wait: #f2bd5c; --code: #111a17;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center;
+    padding: .9rem 1.25rem; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { font-size: 1.1rem; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: 1rem; margin: 0; }
+  header code { font-size: .85rem; color: var(--soft); }
+  header .push { margin-left: auto; }
+  main { display: grid; grid-template-columns: minmax(19rem, 25rem) minmax(0, 1fr); gap: 1.25rem;
+    padding: 1.25rem; align-items: start; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .bar { display: flex; gap: .75rem; align-items: center; padding: .7rem 1rem; border-bottom: 1px solid var(--line); }
+  .bar > :last-child { margin-left: auto; }
+  button { font: inherit; font-size: .85rem; font-weight: 600; color: var(--accent); cursor: pointer;
+    background: none; border: 1px solid var(--line); border-radius: 6px; padding: .25rem .6rem; white-space: nowrap; }
+  button:hover { border-color: var(--accent); }
+  button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .person { display: grid; grid-template-columns: 1fr auto; gap: 0 .75rem; padding: .65rem 1rem; border-top: 1px solid var(--line); }
+  .person:first-child { border-top: 0; }
+  .person b { font-weight: 600; }
+  .person .id { font: .8rem var(--mono); color: var(--soft); }
+  .person .case { font-size: .85rem; color: var(--soft); grid-column: 1; }
+  .person .money { text-align: right; font-variant-numeric: tabular-nums; }
+  .person .act { text-align: right; align-self: end; }
+  .row { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .75rem; width: 100%; align-items: baseline;
+    text-align: left; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: inherit;
+    font-weight: 400; padding: .5rem 1rem; white-space: normal; }
+  .row:hover { background: var(--code); }
+  .row time { font: .8rem var(--mono); color: var(--soft); }
+  .row .what { min-width: 0; }
+  .row .what code { font: .85rem var(--mono); overflow-wrap: anywhere; }
+  .row .what small { display: block; color: var(--soft); }
+  .row.back .what { padding-left: 1.25rem; position: relative; }
+  .row.back .what::before { content: "\21B3"; position: absolute; left: 0; color: var(--accent); }
+  .row .status { font: .85rem var(--mono); }
+  .status.bad { color: var(--bad); } .status.wait { color: var(--wait); }
+  .detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .75rem; padding: 0 1rem 1rem; }
+  .detail h3 { font-size: .85rem; margin: .5rem 0 .25rem; color: var(--soft); font-weight: 600; }
+  pre { margin: 0; padding: .7rem; background: var(--code); border-radius: 6px; overflow: auto; max-height: 24rem;
+    font: .78rem/1.5 var(--mono); }
+  #traffic { max-height: calc(100vh - 10rem); overflow: auto; }
+  #traffic > :first-child .row { border-top: 0; }
+  .empty { padding: 2rem 1rem; color: var(--soft); }
+  #notice { padding: .7rem 1.25rem; background: var(--accent); color: var(--on-accent); }
+  #notice[hidden] { display: none; }
+  .live { display: inline-flex; gap: .4rem; align-items: center; font-size: .85rem; color: var(--soft); }
+  .live::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); }
+  .live.off::before { background: var(--bad); }
+  @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); padding: .75rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>pocketdpi</h1>
+  <code id="address"></code>
+  <span class="live" id="live" role="status">Connected</span>
+  <button class="push" id="reset">Start over</button>
+</header>
+<div id="notice" role="status" hidden></div>
+<main>
+  <section aria-labelledby="people-title">
+    <div class="bar"><h2 id="people-title">Test people</h2><button id="signin" class="main">Sign in as one</button></div>
+    <div id="people"></div>
+  </section>
+  <section aria-labelledby="traffic-title">
+    <div class="bar"><h2 id="traffic-title">Calls and callbacks</h2><button id="clear">Clear list</button></div>
+    <div id="traffic"><p class="empty">Nothing yet. Send a payment on the left, or point your app at this address.</p></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const make = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const services = [
+  ["/v1/esignet", "Sign-in"], ["/social/", "Social registry"], ["/civil/", "Civil registry"],
+  ["/mapper", "ID to account mapper"], ["/disburse", "Government payments"], ["/switch", "Payment switch"],
+  ["/oauth2/client", "System tokens"],
+];
+let newest = 0;
+$("address").textContent = location.origin;
+
+function notice(text) {
+  $("notice").textContent = text;
+  $("notice").hidden = false;
+  clearTimeout(notice.timer);
+  notice.timer = setTimeout(() => { $("notice").hidden = true; }, 9000);
+}
+
+async function pay(person) {
+  const stamp = new Date().toISOString();
+  const body = {
+    header: { version: "1.0.0", message_id: crypto.randomUUID?.() ?? stamp, message_ts: stamp, action: "disburse",
+      sender_id: "inspector", sender_uri: location.origin + "/_pocket/inbox", total_count: 1 },
+    message: { transaction_id: "T-" + Date.now(), disbursements: [{ reference_id: "R-" + Date.now(),
+      payer_fa: "account:relief-fund@treasury", payee_fa: person.account, amount: "50.00" }] },
+  };
+  await fetch("/disburse", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  await refresh();
+}
+
+async function showPeople() {
+  const people = await (await fetch("/_pocket/people")).json();
+  $("people").replaceChildren(...people.map((person) => {
+    const row = make("div", "person");
+    const title = make("div");
+    title.append(make("b", "", person.name + " "), make("span", "id", person.uin));
+    row.append(title, make("div", "money", person.balance === null ? "no account" : Number(person.balance).toFixed(2)),
+      make("div", "case", person.test_case));
+    const act = make("div", "act");
+    if (person.account) {
+      const button = make("button", "", "Pay 50");
+      button.setAttribute("aria-label", `Pay 50 to ${person.name}, ${person.district}`);
+      button.onclick = () => pay(person);
+      act.append(button);
+    }
+    row.append(act);
+    return row;
+  }));
+}
+
+function outcome(event) {
+  if (event.kind === "dropped") return ["lost", "wait"];
+  if (event.error) return ["not delivered", "bad"];
+  if (event.status === null || event.status === undefined) return ["...", "wait"];
+  return [String(event.status), event.status >= 400 ? "bad" : ""];
+}
+
+function describe(event) {
+  if (event.kind === "dropped") return event.reason;
+  if (event.kind === "callback") return "Callback";
+  return services.find(([start]) => event.url.startsWith(start))?.[1] ?? "";
+}
+
+function showEvent(event) {
+  const box = make("div");
+  const row = make("button", event.kind === "request" ? "row" : "row back");
+  row.setAttribute("aria-expanded", "false");
+  const what = make("div", "what");
+  const url = event.url ? event.method + " " + event.url.replace(location.origin, "").split("?")[0] : "No callback sent";
+  what.append(make("code", "", url), make("small", "", describe(event)));
+  const [text, tone] = outcome(event);
+  const time = make("time", "", new Date(event.at).toLocaleTimeString([], { hour12: false }));
+  row.append(time, what, make("span", "status " + tone, text));
+  row.onclick = () => {
+    const open = row.getAttribute("aria-expanded") === "true";
+    row.setAttribute("aria-expanded", String(!open));
+    if (open) { box.lastChild.remove(); return; }
+    const detail = make("div", "detail");
+    const parts = event.kind === "dropped" ? [["Details", event]]
+      : [["Sent", event.request], ["Answer", event.response], ["Problem", event.error]];
+    for (const [name, value] of parts) {
+      if (value === undefined || value === null) continue;
+      const part = make("div");
+      part.append(make("h3", "", name), make("pre", "", typeof value === "string" ? value : JSON.stringify(value, null, 2)));
+      detail.append(part);
+    }
+    if (!detail.children.length) detail.append(make("p", "", "No body."));
+    box.append(detail);
+  };
+  box.append(row);
+  return box;
+}
+
+async function refresh() {
+  try {
+    // Wait for calls that are still running, so that each row is complete when it appears.
+    const answer = await fetch("/_pocket/events?after=" + newest);
+    const events = (await answer.json()).filter((event) => event.id > newest); // another refresh may have run
+    const waiting = events.findIndex((e) => e.kind !== "dropped" && e.status === null && !e.error && Date.now() - Date.parse(e.at) < 3000);
+    const ready = waiting < 0 ? events : events.slice(0, waiting);
+    $("live").className = "live";
+    $("live").textContent = "Connected";
+    if (ready.length) {
+      if (!newest) $("traffic").replaceChildren();
+      const list = $("traffic");
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+      list.append(...ready.map(showEvent));
+      if (atEnd) list.scrollTop = list.scrollHeight;
+      newest = ready.at(-1).id;
+      await showPeople();
+    }
+  } catch {
+    $("live").className = "live off";
+    $("live").textContent = "Not reachable";
+  }
+}
+
+$("clear").onclick = () => $("traffic").replaceChildren();
+$("reset").onclick = async () => {
+  await fetch("/_pocket/reset", { method: "POST" });
+  $("traffic").replaceChildren();
+  await showPeople();
+  notice("Clean start: balances, payments and sign-ins are gone.");
+};
+$("signin").onclick = () => {
+  const query = new URLSearchParams({ client_id: "demo-client", redirect_uri: location.origin + "/", response_type: "code",
+    scope: "openid profile email", state: "inspector", nonce: String(Date.now()) });
+  location.href = "/v1/esignet/oauth2/authorize?" + query;
+};
+const back = new URLSearchParams(location.search);
+if (back.has("code")) notice("Signed in. The code is back, and your own app would now swap it for tokens.");
+if (back.has("error")) notice("Sign-in ended with: " + back.get("error"));
+if (back.has("code") || back.has("error")) history.replaceState(null, "", "/");
+
+showPeople();
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

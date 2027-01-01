@@ -159,10 +159,10 @@ class Registry:
             raise QueryError("Each expression must be an object")
         name, op = expression.get("attribute_name"), expression.get("operator")
         wanted = expression.get("attribute_value")
-        if name not in attributes:
+        if not isinstance(name, str) or name not in attributes:
             known = ", ".join(attributes)
             raise QueryError(f"Unknown attribute {name!r}. Use one of: {known}")
-        if op not in _OPERATORS:
+        if not isinstance(op, str) or op not in _OPERATORS:
             raise QueryError(f"Unknown operator {op!r}. Use one of: {', '.join(_OPERATORS)}")
         options = wanted if isinstance(wanted, list) else []
         if op == "in" and not options:
@@ -218,7 +218,10 @@ class Registry:
         if query_type == "predicate" and isinstance(query, list) and query:
             if not all(isinstance(clause, dict) for clause in query):
                 raise QueryError("query must be a list of objects")
-            clauses = sorted(query, key=lambda c: float(c.get("seq_num") or 0))
+            numbers = [clause.get("seq_num") or 0 for clause in query]
+            if not all(isinstance(number, (int, float)) for number in numbers):
+                raise QueryError("seq_num must be a number")
+            clauses = sorted(query, key=lambda clause: clause.get("seq_num") or 0)
             return [p for p in self.state.world.people.values() if self._matches(p, clauses)]
         if query_type == "expression":
             raise QueryError("pocketdpi supports query_type idtype-value and predicate")

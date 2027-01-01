@@ -23,7 +23,12 @@ def _free_port(host: str) -> int:
 
 def _config(settings: Settings, host: str, port: int, log_level: str) -> uvicorn.Config:
     return uvicorn.Config(
-        create_app(settings), host=host, port=port, log_level=log_level, ws="none", lifespan="on"
+        create_app(settings),
+        host=host,
+        port=port,
+        log_level=log_level,
+        ws="none",
+        timeout_keep_alive=75,
     )
 
 

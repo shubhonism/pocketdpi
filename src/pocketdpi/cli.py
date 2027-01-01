@@ -101,7 +101,7 @@ def demo(args: argparse.Namespace) -> int:
 
         _say(f"\n{_bold('4. Find the account and send a grant')}  (G2P Connect)")
         account = pocket.resolve(amina["uin"])
-        _say(f"   Account {account['fa']} at {account['account_provider_info']['name']}")
+        _say(f"   Found {account['fa']} at {account['account_provider_info']['name']}")
         order = {
             "reference_id": "GRANT-1",
             "payer_fa": "account:relief-fund@treasury",

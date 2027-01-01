@@ -1,0 +1,51 @@
+name: Exam
+
+# Give an open model the exam on a GitHub runner. Start it by hand from the
+# Actions tab, and pick any model name from ollama.com/library.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Ollama model name
+        default: "qwen3:1.7b"
+      mode:
+        description: How the model is asked to use tools
+        type: choice
+        options: [tools, json]
+      runs:
+        description: How many times to sit the exam
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MODEL: ${{ inputs.model }}
+      MODE: ${{ inputs.mode }}
+      RUNS: ${{ inputs.runs }}
+      OLLAMA_CONTEXT_LENGTH: "8192"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      - name: Start Ollama
+        run: |
+          docker run -d --name ollama -p 11434:11434 -e OLLAMA_CONTEXT_LENGTH ollama/ollama
+          curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:11434/api/version
+          docker exec ollama ollama pull "$MODEL"
+      - name: Sit the exam
+        run: |
+          pocketdpi bench --model "$MODEL" --mode "$MODE" --runs "$RUNS" --output report.json | tee exam.txt
+          { echo '```'; cat exam.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exam
+          path: |
+            report.json
+            exam.txt

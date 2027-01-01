@@ -44,3 +44,13 @@ def test_inspector_and_info(pocketdpi):
     assert (event["url"], event["status"]) == ("/social/registry/sync/search", 200)
     assert event["request"]["header"]["action"] == "search"
     assert event["response"]["header"]["action"] == "on-search"
+
+
+def test_reset_goes_back_to_the_first_country(pocketdpi):
+    everyone = pocketdpi.people(everyone=True)
+    pocketdpi.reset(seed=5, people=30)
+    assert len(pocketdpi.people(everyone=True)) == 30
+    pocketdpi.reset()
+    assert pocketdpi.people(everyone=True) == everyone
+    for bad in ({"people": 3}, {"people": 10**9}, {"seed": "x"}):
+        assert pocketdpi.http.post("/_pocket/reset", json=bad).status_code == 400
